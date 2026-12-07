@@ -631,4 +631,25 @@ function gameAnswer(v){if($('gf').innerHTML)return;let x=G[gi],ok=v===x[gm==='lo
 function gameNext(ok){if(ok){gs++;S.xp+=5;save()}gi++;gameRender()}
 const CASES=[['En pasient blir svimmel når hun reiser seg. Hvilket fenomen kan være relevant?','Ortostatisk hypotensjon. Observer, sørg for sikkerhet og rapporter etter lokale rutiner.'],['En pasient har rask pust og virker akutt forverret. Hva er en strukturert første vurdering?','ABCDE, vitale observasjoner og tidlig tilkalling av hjelp etter lokale rutiner.'],['Hvorfor kan en nyfødt få oksygen fra morkaken før fødsel?','Navlevenen fører oksygenrikt blod fra morkaken; fosterets shunter fordeler blodet.'],['Hvilke hormoner skiller melkeproduksjon fra melkeutdrivning?','Prolaktin stimulerer produksjon; oksytocin stimulerer utdrivning.'],['Hvorfor er kraftig blødning etter fødsel en akutt situasjon?','Blodtap kan gi sirkulasjonssvikt. Krever rask klinisk vurdering og hjelp etter lokale prosedyrer.'],['Hva er viktig ved mistanke om preeklampsi?','Blodtrykk, symptomer og klinisk vurdering. Tilstanden kan være alvorlig og krever vurdering av helsepersonell.'],['Hvorfor vurderes hud, mobilitet og ernæring ved risiko for trykkskade?','De påvirker vevets belastning og toleranse; forebygging tilpasses pasienten.']];
 function clinical(){show(`<section><button onclick="games()">Tilbake</button><h2>Kliniske minicaser</h2><p>Refleksjonsøvelser, ikke behandlingsprotokoller.</p>${shuffle(CASES).map(x=>`<details><summary>${esc(x[0])}</summary><textarea placeholder="Skriv din vurdering"></textarea><p>${esc(x[1])}</p></details>`).join('')}</section>`)}
-</script></html>
+</script>
+<script>
+// Resume the exact screen and in-progress exercise, independently of permanent XP records.
+const resumeKey='bloom.session.v6';
+function checkpoint(){try{
+ const root=$('app');
+ const fields=[...root.querySelectorAll('input:not([type=file]),textarea,select,details')].map(e=>({value:e.value,checked:e.checked,open:e.open}));
+ localStorage.setItem(resumeKey,JSON.stringify({html:root.innerHTML,fields,scroll:window.scrollY,queue:queue.map(x=>x.id),qid:q?.id,answer,locked,mode,total,done,correct,retried:[...retried],opts,ai,am,ap,aq,ascore,G,gi,gs,gm,gt,picked,tiles,matched:[...matched],busy}));
+}catch(e){console.warn('Kunne ikke lagre økten',e)}}
+function restoreSession(){try{const r=JSON.parse(localStorage.getItem(resumeKey)||'null');if(!r||typeof r.html!=='string')return;
+ const byId=new Map(Q.map(x=>[x.id,x]));if(r.qid&&!byId.has(r.qid))return;
+ queue=r.queue.map(id=>byId.get(id)).filter(Boolean);q=byId.get(r.qid);answer=r.answer;locked=r.locked;mode=r.mode;total=r.total;done=r.done;correct=r.correct;retried=new Set(r.retried);opts=r.opts;
+ ai=r.ai;am=r.am;ap=r.ap;aq=r.aq;ascore=r.ascore;G=r.G;gi=r.gi;gs=r.gs;gm=r.gm;gt=r.gt;picked=r.picked;tiles=r.tiles;matched=new Set(r.matched);busy=r.busy;
+ $('app').innerHTML=r.html;[...$('app').querySelectorAll('input:not([type=file]),textarea,select,details')].forEach((e,i)=>{const f=r.fields[i];if(!f)return;if(f.value!==undefined)e.value=f.value;if(f.checked!==undefined)e.checked=f.checked;if(f.open!==undefined)e.open=f.open});requestAnimationFrame(()=>window.scrollTo(0,r.scroll||0));
+}catch(e){console.warn('Kunne ikke gjenoppta økten',e)}}
+restoreSession();
+for(const event of ['click','input','change','keyup','toggle'])document.addEventListener(event,checkpoint);
+window.addEventListener('pagehide',checkpoint);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpoint()});
+// Also persist screens opened by asynchronous callbacks, such as importing progress.
+const originalShow=show;show=function(html){originalShow(html);checkpoint()};
+</script>
+</html>
